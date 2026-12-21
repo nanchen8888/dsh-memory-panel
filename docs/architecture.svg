@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050814"/>
+      <stop offset="0.55" stop-color="#0a1024"/>
+      <stop offset="1" stop-color="#0f1532"/>
+    </linearGradient>
+    <radialGradient id="nebA" gradientUnits="userSpaceOnUse" cx="1210" cy="36" r="560">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#4338ca" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#4338ca" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebB" gradientUnits="userSpaceOnUse" cx="160" cy="900" r="560">
+      <stop offset="0" stop-color="#0891b2" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#0891b2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebC" gradientUnits="userSpaceOnUse" cx="610" cy="560" r="460">
+      <stop offset="0" stop-color="#1d4ed8" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#1d4ed8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101b3a" stop-opacity="0.94"/>
+      <stop offset="1" stop-color="#0b132b" stop-opacity="0.94"/>
+    </linearGradient>
+    <linearGradient id="innerBox" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1936"/>
+      <stop offset="1" stop-color="#0b1430"/>
+    </linearGradient>
+    <linearGradient id="saveBand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#191a36"/>
+      <stop offset="0.55" stop-color="#111c38"/>
+      <stop offset="1" stop-color="#101a34"/>
+    </linearGradient>
+    <radialGradient id="starGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fde68a" stop-opacity="1"/>
+      <stop offset="0.35" stop-color="#fbbf24" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blueGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#a5f3fc"/>
+      <stop offset="0.4" stop-color="#22d3ee" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', sans-serif; }
+    .mono { font-family: 'Cascadia Mono', 'Consolas', 'Microsoft YaHei', monospace; }
+    .chip { fill: #12213f; stroke: #2b447a; stroke-width: 1; }
+    .box { fill: url(#innerBox); stroke: #294272; stroke-width: 1; }
+    .softline { stroke: rgba(160, 190, 255, 0.14); stroke-width: 1; }
+  </style>
+
+  <!-- deep-space background -->
+  <rect width="1440" height="900" fill="url(#bg)"/>
+  <rect width="1440" height="900" fill="url(#nebA)"/>
+  <rect width="1440" height="900" fill="url(#nebB)"/>
+  <rect width="1440" height="900" fill="url(#nebC)"/>
+
+  <!-- background stars -->
+  <g fill="#cfe0ff">
+    <circle cx="38" cy="74" r="1.4" opacity="0.55"/>
+    <circle cx="132" cy="28" r="1" opacity="0.4"/>
+    <circle cx="268" cy="104" r="1.6" opacity="0.5"/>
+    <circle cx="356" cy="42" r="1" opacity="0.35"/>
+    <circle cx="500" cy="86" r="1.3" opacity="0.55"/>
+    <circle cx="642" cy="36" r="1.8" opacity="0.45"/>
+    <circle cx="760" cy="112" r="1" opacity="0.4"/>
+    <circle cx="932" cy="52" r="1.3" opacity="0.55"/>
+    <circle cx="1080" cy="130" r="1.6" opacity="0.4"/>
+    <circle cx="1392" cy="146" r="1.4" opacity="0.5"/>
+    <circle cx="1422" cy="310" r="1.1" opacity="0.4"/>
+    <circle cx="1404" cy="504" r="1.7" opacity="0.5"/>
+    <circle cx="1424" cy="712" r="1.2" opacity="0.45"/>
+    <circle cx="24" cy="360" r="1.2" opacity="0.4"/>
+    <circle cx="30" cy="620" r="1.6" opacity="0.5"/>
+    <circle cx="1280" cy="890" r="1.2" opacity="0.4"/>
+    <circle cx="980" cy="884" r="1.6" opacity="0.4"/>
+    <circle cx="660" cy="896" r="1" opacity="0.35"/>
+    <circle cx="330" cy="888" r="1.3" opacity="0.4"/>
+  </g>
+  <g stroke="#dbeafe" stroke-width="1" opacity="0.5">
+    <path d="M1010 32 v12 M1004 38 h12"/>
+    <path d="M134 794 v12 M128 800 h12"/>
+    <path d="M1420 420 v10 M1415 425 h10"/>
+    <path d="M420 60 v10 M415 65 h10"/>
+  </g>
+
+  <!-- header -->
+  <rect x="64" y="44" width="236" height="34" rx="17" fill="rgba(110,231,216,0.08)" stroke="rgba(110,231,216,0.45)"/>
+  <text x="86" y="66" font-size="15" class="mono" fill="#6ee7d8" letter-spacing="1.5">DSH BUNDLE · v0.5.3</text>
+  <text x="64" y="124" font-size="58" font-weight="700" fill="#f5f8ff" letter-spacing="-1">dsh-memory-panel</text>
+  <text x="64" y="164" font-size="21" fill="#a9bbde">记忆不必被翻出来——它提前出现在该在的地方。</text>
+  <rect x="1136" y="48" width="248" height="36" rx="18" fill="rgba(124,114,232,0.12)" stroke="rgba(167,139,250,0.45)"/>
+  <text x="1260" y="72" text-anchor="middle" font-size="14" fill="#d6c8ff">DeepSeek Harness 插件</text>
+  <line x1="56" y1="186" x2="1384" y2="186" stroke="rgba(160,190,255,0.16)"/>
+
+  <!-- LEFT: memory store -->
+  <rect x="56" y="200" width="316" height="518" rx="24" fill="url(#card)" stroke="#2a3d6e" stroke-width="1.2"/>
+  <circle cx="96" cy="237" r="15" fill="rgba(110,231,216,0.1)" stroke="#2a6f7b"/>
+  <text x="96" y="242" text-anchor="middle" font-size="12" class="mono" fill="#6ee7d8">01</text>
+  <text x="120" y="243" font-size="16" fill="#8de9dd" letter-spacing="1">记忆库</text>
+  <text x="82" y="298" font-size="34" font-weight="700" class="mono" fill="#f4f7ff">~/.memory</text>
+  <text x="82" y="325" font-size="15" fill="#95a8cc">纯 markdown · 也可以配置目录</text>
+
+  <rect x="82" y="350" width="126" height="36" rx="10" class="chip"/>
+  <text x="145" y="374" text-anchor="middle" font-size="15" class="mono" fill="#ffe8ad">SOUL.md</text>
+  <rect x="218" y="350" width="128" height="36" rx="10" class="chip"/>
+  <text x="282" y="374" text-anchor="middle" font-size="15" class="mono" fill="#ffe8ad">MEMORY.md</text>
+  <rect x="82" y="396" width="126" height="36" rx="10" class="chip"/>
+  <text x="145" y="420" text-anchor="middle" font-size="15" class="mono" fill="#bfe9ff">index.md</text>
+  <rect x="218" y="396" width="128" height="36" rx="10" class="chip"/>
+  <text x="282" y="420" text-anchor="middle" font-size="15" class="mono" fill="#bfe9ff">log.md</text>
+
+  <text x="82" y="464" font-size="14" fill="#8296bc" letter-spacing="1">页面目录</text>
+  <rect x="82" y="476" width="126" height="34" rx="10" class="chip"/>
+  <text x="96" y="498" font-size="14" class="mono" fill="#c9d8f7">identity/</text>
+  <rect x="218" y="476" width="128" height="34" rx="10" class="chip"/>
+  <text x="232" y="498" font-size="14" class="mono" fill="#c9d8f7">user/</text>
+  <rect x="82" y="518" width="126" height="34" rx="10" class="chip"/>
+  <text x="96" y="540" font-size="14" class="mono" fill="#c9d8f7">skills/</text>
+  <rect x="218" y="518" width="128" height="34" rx="10" class="chip"/>
+  <text x="232" y="540" font-size="14" class="mono" fill="#c9d8f7">decisions/</text>
+  <rect x="82" y="560" width="126" height="34" rx="10" class="chip"/>
+  <text x="96" y="582" font-size="14" class="mono" fill="#c9d8f7">projects/</text>
+  <rect x="218" y="560" width="128" height="34" rx="10" class="chip"/>
+  <text x="232" y="582" font-size="14" class="mono" fill="#c9d8f7">concepts/</text>
+
+  <rect x="82" y="614" width="196" height="36" rx="10" fill="rgba(251,113,133,0.08)" stroke="rgba(251,113,133,0.36)"/>
+  <text x="100" y="638" font-size="14" class="mono" fill="#fda4af">raw/ · 只读证据</text>
+  <text x="82" y="685" font-size="12.5" class="mono" fill="#8295bb">type · salience · summary · links</text>
+
+  <!-- CENTER: host -->
+  <rect x="392" y="200" width="630" height="518" rx="24" fill="url(#card)" stroke="#2a3d6e" stroke-width="1.2"/>
+  <circle cx="434" cy="237" r="15" fill="rgba(125,211,252,0.1)" stroke="#2e648c"/>
+  <text x="434" y="242" text-anchor="middle" font-size="12" class="mono" fill="#7dd3fc">02</text>
+  <text x="458" y="243" font-size="16" fill="#8ed5ff" letter-spacing="1">HOST 半 · <tspan class="mono">index.js</tspan></text>
+  <text x="422" y="298" font-size="27" font-weight="700" fill="#f4f7ff">记忆怎么进入上下文</text>
+
+  <rect x="422" y="318" width="570" height="200" rx="16" class="box"/>
+  <text x="444" y="348" font-size="16" fill="#7fe3d4">启动注入 · <tspan class="mono">systemPrompt.context</tspan></text>
+  <text x="970" y="348" text-anchor="end" font-size="13" fill="#f7a8c4">15 / 30 轮提醒 · 按会话</text>
+
+  <rect x="444" y="364" width="112" height="44" rx="10" fill="#12213f" stroke="#2b447a"/>
+  <text x="500" y="392" text-anchor="middle" font-size="14" fill="#e7efff">读 markdown</text>
+  <text x="574" y="393" text-anchor="middle" font-size="19" fill="#718ab5">→</text>
+  <rect x="592" y="364" width="162" height="44" rx="10" fill="#12213f" stroke="#2b447a"/>
+  <text x="673" y="392" text-anchor="middle" font-size="14" fill="#e7efff">分类 · 热度 · 地图</text>
+  <text x="760" y="393" text-anchor="middle" font-size="19" fill="#718ab5">→</text>
+  <rect x="778" y="364" width="192" height="44" rx="10" fill="#12213f" stroke="#2b447a"/>
+  <text x="874" y="392" text-anchor="middle" font-size="14" fill="#e7efff">拼启动块 → 系统提示</text>
+
+  <rect x="444" y="430" width="126" height="14" rx="5" fill="#2dd4bf"/>
+  <rect x="574" y="430" width="82" height="14" rx="5" fill="#60a5fa"/>
+  <rect x="660" y="430" width="136" height="14" rx="5" fill="#a78bfa"/>
+  <rect x="800" y="430" width="74" height="14" rx="5" fill="#fbbf24"/>
+  <rect x="878" y="430" width="92" height="14" rx="5" fill="#fb7185"/>
+  <text x="444" y="472" font-size="14" fill="#c3d3f0">BOOT_TOTAL ≤ 7200 字符 · 沉淀提醒先留位，超长只截正文</text>
+  <text x="444" y="497" font-size="12.5" fill="#8397bd">SOUL / MEMORY · 核心事实 · 记忆地图 · 最近动态 · 沉淀提醒</text>
+
+  <rect x="422" y="532" width="570" height="166" rx="16" class="box"/>
+  <text x="444" y="562" font-size="16" fill="#8ed5ff"><tspan class="mono">HTTP API</tspan> · <tspan class="mono">/api/dsh-memory-panel</tspan></text>
+  <text x="970" y="562" text-anchor="end" font-size="13" fill="#7f92b6">本机同源</text>
+  <rect x="444" y="578" width="104" height="36" rx="9" fill="#0d1a36" stroke="#2f4a7f"/>
+  <text x="458" y="601" font-size="14" class="mono" fill="#cfe0ff">GET /tree</text>
+  <rect x="556" y="578" width="104" height="36" rx="9" fill="#0d1a36" stroke="#2f4a7f"/>
+  <text x="570" y="601" font-size="14" class="mono" fill="#cfe0ff">GET /page</text>
+  <rect x="668" y="578" width="122" height="36" rx="9" fill="#0d1a36" stroke="#2f4a7f"/>
+  <text x="682" y="601" font-size="14" class="mono" fill="#cfe0ff">GET /search</text>
+  <text x="970" y="601" text-anchor="end" font-size="13" fill="#8ea6c9">树 / 单页 / 全文检索</text>
+  <rect x="444" y="624" width="124" height="36" rx="9" fill="#0d1a36" stroke="#2f4a7f"/>
+  <text x="456" y="647" font-size="14" class="mono" fill="#cfe0ff">POST /page</text>
+  <rect x="576" y="624" width="146" height="36" rx="9" fill="#0d1a36" stroke="#2f4a7f"/>
+  <text x="588" y="647" font-size="14" class="mono" fill="#cfe0ff">POST /compact</text>
+  <rect x="730" y="624" width="136" height="36" rx="9" fill="#0d1a36" stroke="#2f4a7f"/>
+  <text x="742" y="647" font-size="14" class="mono" fill="#cfe0ff">POST /reveal</text>
+  <text x="444" y="684" font-size="13" fill="#8ea6c9">只允许 .md · raw/ 只读 · 拒绝路径穿越</text>
+
+  <!-- RIGHT: client -->
+  <rect x="1042" y="200" width="342" height="518" rx="24" fill="url(#card)" stroke="#2a3d6e" stroke-width="1.2"/>
+  <circle cx="1080" cy="237" r="15" fill="rgba(196,181,253,0.1)" stroke="#5b4f9d"/>
+  <text x="1080" y="242" text-anchor="middle" font-size="12" class="mono" fill="#c4b5fd">03</text>
+  <text x="1104" y="243" font-size="16" fill="#c9baff" letter-spacing="1">CLIENT 半 · <tspan class="mono">client.js</tspan></text>
+  <text x="1068" y="292" font-size="25" font-weight="700" fill="#f4f7ff">左栏「记忆」</text>
+  <text x="1068" y="314" font-size="14" fill="#95a8cc">点开，是一整片会呼吸的星图</text>
+
+  <rect x="1068" y="330" width="290" height="236" rx="18" fill="#050a18" stroke="#29406b"/>
+  <g fill="#cfe0ff">
+    <circle cx="1086" cy="352" r="1.2" opacity="0.6"/>
+    <circle cx="1120" cy="376" r="0.9" opacity="0.45"/>
+    <circle cx="1174" cy="344" r="1.4" opacity="0.55"/>
+    <circle cx="1250" cy="356" r="1" opacity="0.4"/>
+    <circle cx="1322" cy="342" r="1.2" opacity="0.55"/>
+    <circle cx="1338" cy="430" r="1.3" opacity="0.5"/>
+    <circle cx="1080" cy="490" r="1.1" opacity="0.45"/>
+    <circle cx="1300" cy="540" r="1.4" opacity="0.5"/>
+    <circle cx="1140" cy="548" r="1" opacity="0.4"/>
+    <circle cx="1230" cy="352" r="0.9" opacity="0.4"/>
+  </g>
+  <g fill="none" stroke="#3a568a" opacity="0.7">
+    <ellipse cx="1213" cy="449" rx="106" ry="58" transform="rotate(-16 1213 449)"/>
+    <ellipse cx="1213" cy="449" rx="64" ry="34" transform="rotate(22 1213 449)"/>
+  </g>
+  <g stroke="rgba(147,197,253,0.28)" stroke-width="1">
+    <line x1="1213" y1="449" x2="1120" y2="420"/>
+    <line x1="1213" y1="449" x2="1170" y2="513"/>
+    <line x1="1213" y1="449" x2="1284" y2="405"/>
+    <line x1="1213" y1="449" x2="1296" y2="486"/>
+    <line x1="1213" y1="449" x2="1244" y2="520"/>
+  </g>
+  <circle cx="1213" cy="449" r="42" fill="url(#starGlow)" opacity="0.8"/>
+  <circle cx="1213" cy="449" r="6" fill="#fff7d6"/>
+  <g filter="url(#softGlow)">
+    <circle cx="1120" cy="420" r="5" fill="#67e8f9"/>
+    <circle cx="1170" cy="513" r="4.5" fill="#c4b5fd"/>
+    <circle cx="1284" cy="405" r="5.5" fill="#fde68a"/>
+    <circle cx="1296" cy="486" r="4.5" fill="#f9a8d4"/>
+    <circle cx="1244" cy="520" r="4" fill="#86efac"/>
+  </g>
+  <circle cx="1296" cy="486" r="12" fill="none" stroke="#f9a8d4" stroke-width="1.4" opacity="0.9"/>
+  <circle cx="1296" cy="486" r="19" fill="none" stroke="#f9a8d4" stroke-width="1" opacity="0.35"/>
+  <rect x="1080" y="338" width="102" height="23" rx="11" fill="rgba(4,10,24,0.72)" stroke="rgba(249,168,212,0.4)"/>
+  <text x="1131" y="354" text-anchor="middle" font-size="11" fill="#f9a8d4">最近注入</text>
+  <text x="1342" y="553" text-anchor="end" font-size="11" fill="#6f86ae" class="mono">orbit · drag · zoom</text>
+
+  <rect x="1068" y="580" width="64" height="32" rx="10" fill="rgba(110,231,216,0.14)" stroke="rgba(110,231,216,0.5)"/>
+  <text x="1100" y="601" text-anchor="middle" font-size="14" fill="#8de9dd">星图</text>
+  <rect x="1140" y="580" width="64" height="32" rx="10" fill="#0f1a35" stroke="#2c426d"/>
+  <text x="1172" y="601" text-anchor="middle" font-size="14" fill="#a9bcde">索引</text>
+  <rect x="1212" y="580" width="64" height="32" rx="10" fill="#0f1a35" stroke="#2c426d"/>
+  <text x="1244" y="601" text-anchor="middle" font-size="14" fill="#a9bcde">检索</text>
+  <rect x="1284" y="580" width="74" height="32" rx="10" fill="#0f1a35" stroke="#2c426d"/>
+  <text x="1321" y="601" text-anchor="middle" font-size="14" fill="#a9bcde">编辑</text>
+
+  <text x="1068" y="642" font-size="14" fill="#b6c7e8">● 星图：按权重发光的记忆页</text>
+  <text x="1068" y="669" font-size="14" fill="#93a7c9">● 索引 / 全文检索 / 页内链接</text>
+  <text x="1068" y="696" font-size="14" fill="#93a7c9">● 编辑带冲突提示，raw/ 只读</text>
+
+  <!-- bottom: save guards -->
+  <rect x="56" y="736" width="1328" height="116" rx="20" fill="url(#saveBand)" stroke="#6b562e" stroke-width="1.2"/>
+  <text x="84" y="769" font-size="18" font-weight="700" fill="#ffd98a">写回记忆库之前——三道护栏</text>
+  <line x1="520" y1="782" x2="520" y2="830" stroke="rgba(255,255,255,0.08)"/>
+  <line x1="900" y1="782" x2="900" y2="830" stroke="rgba(255,255,255,0.08)"/>
+  <text x="84" y="800" font-size="15" fill="#f4f7ff">① baseMtime 必须对得上</text>
+  <text x="84" y="824" font-size="13" fill="#9fb0d5">页面已被改动 → 409 冲突，不覆盖原页</text>
+  <text x="540" y="800" font-size="15" fill="#f4f7ff">② 保存前自动快照</text>
+  <text x="540" y="824" font-size="13" fill="#9fb0d5">旧版留在 .panel-backups/，随时可回看</text>
+  <text x="920" y="800" font-size="15" fill="#f4f7ff">③ 临时文件 + 原子重命名</text>
+  <text x="920" y="824" font-size="13" fill="#9fb0d5">raw/ 只读 · 路径穿越一律拒绝</text>
+
+  <text x="56" y="884" font-size="13" class="mono" fill="#63759a">DeepSeek Harness · dsh-memory-panel 0.5.3 · MIT</text>
+  <text x="1384" y="884" text-anchor="end" font-size="13" class="mono" fill="#63759a">check: .smoke.mjs · .digest-check.mjs · .render-check.mjs</text>
+</svg>

@@ -851,7 +851,7 @@ function renderCoreFacts(dir) {
     }
   }
   const profile = summaryOf('user/profile.md')
-  if (profile) lines.push(`- **晨**：${profile}`)
+  if (profile) lines.push(`- **用户**：${profile}`)
   const preferences = summaryOf('user/preferences.md')
   if (preferences) lines.push(`- **协作偏好**：${preferences}`)
   try {

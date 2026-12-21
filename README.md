@@ -1,5 +1,7 @@
 # dsh-memory-panel
 
+![dsh-memory-panel 架构图：记忆库 → Host 注入与 HTTP API → 左侧栏星图](docs/architecture.png)
+
 给 DeepSeek Harness 的记忆库加一个**左侧栏入口 + 中央星图面板**，并自己承担记忆注入，
 可以替代 `dsh-plugin-memory` 独立使用。
 
@@ -52,7 +54,7 @@ npm pack --silent
 再把生成的 tarball 装进 DSH profile（把路径换成你自己的绝对路径）：
 
 ```
-plugin_manager action=install_bundle target="<绝对路径>\\local-dsh-memory-panel-0.5.2.tgz"
+plugin_manager action=install_bundle target="<绝对路径>\\local-dsh-memory-panel-0.5.3.tgz"
 ```
 
 > Windows 提示：如果你的 `~/.dsh` 是指向其它盘的 junction，直接安装 bundle 目录时
@@ -74,6 +76,8 @@ plugin_manager action=install_bundle target="<绝对路径>\\local-dsh-memory-pa
 node --check index.js
 node --check client.js
 node .smoke.mjs   # tree/page/search/save/路径穿越/raw 只读/boot 块
+node .digest-check.mjs   # 按会话的沉淀提醒与预算
+node .render-check.mjs   # 面板组件渲染冒烟
 ```
 
 ## Host API

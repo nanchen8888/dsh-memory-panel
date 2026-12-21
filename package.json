@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-memory-panel",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "type": "module",
   "description": "Left-sidebar memory browser for DeepSeek Harness: reads the markdown memory bank and renders it in a native panel.",
@@ -16,7 +16,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "docs"
   ],
   "dsh": {
     "bundle": {
