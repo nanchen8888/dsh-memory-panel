@@ -3,6 +3,8 @@
 给 DeepSeek Harness 的记忆库加一个**左侧栏入口 + 中央星图面板**，并自己承担记忆注入，
 可以替代 `dsh-plugin-memory` 独立使用。
 
+更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+
 它读取 `~/.memory`（或 `<dshHome>/memory-panel.json` 里配置的目录）中的 markdown 记忆库：
 `SOUL.md`、`MEMORY.md`、`index.md`、`log.md`，以及
 `identity/ user/ skills/ decisions/ projects/ concepts/` 下的页面。
@@ -25,14 +27,15 @@
   标签实时跟随；拖动会先暂停公转，但**不会打开详情栏**——只有轻点（位移 < 4px）才展开。
   ⟲ 复位会把所有光点放回轨道。节点用簇色 + 白高光 +
   彩色细环 + 径向光晕，同一簇内也有不同色温的高光。
-- **调用光环**：启动注入和面板打开过的页面会被 host 记一次调用；星图上对应恒星亮起一圈
-  扩散光环、一束从簇心射向它的细光，右下角显示「调用 · 标题」，索引视图顶部也有
-  「最近调用」。这是「哪些记忆真的被读了」的可见记录，而不是装饰。
+- **注入光环**：会话启动注入成功时，host 会记一次注入；星图上对应节点亮起一圈
+  扩散光环、一束从簇心射向它的细光，右下角显示「最近注入 · 标题」，索引视图顶部也有
+  「最近注入」。它表示这些记忆已进入上下文，不代表模型逐页读过。
 - **索引**：自动簇分组，簇内按热度排序；常读与最近更新置顶，显示摘要与热度点。
 - **全文检索**：输入 ≥2 字后走 `/search`，星图左上浮层列出命中页、路径与正文片段；
   回车打开第一条，星图同步只亮命中星。详情显示被引用页与标题大纲。
 - 阅读页轻量 markdown 渲染；页内 `.md` 链接可跳转；详情带字符数、被引用页、标题大纲。
-- 直接编辑 markdown 并保存（`raw/` 只读）；「打开目录 / 在文件夹中显示」调用文件管理器。
+- 直接编辑 markdown 并保存（`raw/` 只读；保存带并发冲突提示与保存前快照）；
+  「打开目录 / 在文件夹中显示」调用文件管理器。
 - **记忆整理（压缩）**：右上「整理」把 45 天前的 `log.md` 条目搬到
   `archive/log-YYYY.md`，`log.md` 只留最近记录和一行归档指针；原文不删除，随时可回溯。
   这样启动注入的「最近动态」不会随着日志无限变长。
@@ -49,7 +52,7 @@ npm pack --silent
 再把生成的 tarball 装进 DSH profile（把路径换成你自己的绝对路径）：
 
 ```
-plugin_manager action=install_bundle target="<绝对路径>\\local-dsh-memory-panel-0.5.1.tgz"
+plugin_manager action=install_bundle target="<绝对路径>\\local-dsh-memory-panel-0.5.2.tgz"
 ```
 
 > Windows 提示：如果你的 `~/.dsh` 是指向其它盘的 junction，直接安装 bundle 目录时
@@ -82,7 +85,7 @@ node .smoke.mjs   # tree/page/search/save/路径穿越/raw 只读/boot 块
 | GET | `/tree` | 页面树：`{ dir, exists, pages, links, clusters, counts }`；`clusters` 为自动分类结果，`links` 为页间 `.md` 引用 |
 | GET | `/page?path=identity/lan.md` | 读取一页：`{ path, content, meta, mtime }` |
 | GET | `/search?q=关键词&limit=40` | 全文检索：`{ query, total, results:[{path,title,summary,snippet,line,score}] }` |
-| POST | `/page` | 保存 `{ path, content }`，只允许 `.md`、禁止 `raw/` |
+| POST | `/page` | 保存 `{ path, content, baseMtime }`：缺少 `baseMtime` 返回 400，页面已改动时返回 409；只允许 `.md`、禁止 `raw/` |
 | POST | `/compact` | 归档旧日志：`{ retainDays?:45 }`，返回归档条数、保留条数与字节变化 |
 | POST | `/reveal` | 在文件管理器中显示目录或 `{ path }` 指定的页 |
 
