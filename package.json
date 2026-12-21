@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-memory-panel",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "type": "module",
   "description": "Left-sidebar memory browser for DeepSeek Harness: reads the markdown memory bank and renders it in a native panel.",

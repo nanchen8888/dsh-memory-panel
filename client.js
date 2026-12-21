@@ -56,8 +56,8 @@ window.__ModuleLoader__.load({
         noPages: '记忆库还是空的，先写一页吧。',
         viewGraph: '星图',
         viewList: '索引',
-        graphHint: '拖动空白平移 · 拖光点摆位 · 滚轮缩放 · 点星展开 · 亮度 = 权重 · 光环 = 调用',
-        recalling: '调用',
+        graphHint: '拖动空白平移 · 拖光点摆位 · 滚轮缩放 · 点星展开 · 亮度 = 权重 · 光环 = 近期注入',
+        recalling: '注入',
         graphNoLinks: '页面之间还没有链接，补几条「相关页面」就会连起来。',
         linksCount: '{count} 条连线',
         clustersCount: '{count} 个自动簇',
@@ -68,7 +68,7 @@ window.__ModuleLoader__.load({
         hotCount: '{count} 热',
         recent: '最近更新',
         hotPages: '常读',
-        recentCalls: '最近调用',
+        recentCalls: '最近注入',
         backlinks: '被引用',
         noBacklinks: '还没有别的页面引用它。',
         outline: '大纲',
@@ -95,6 +95,9 @@ window.__ModuleLoader__.load({
         cancel: '取消',
         saved: '已保存',
         saveFailed: '保存失败：{message}',
+        saveReloadFirst: '页面还没加载完，稍等片刻再保存。',
+        conflictHint: '文件被别处改过了。你的草稿还在：可以先复制备用，取消后重新打开取最新版；或者确认后用自己的草稿覆盖。',
+        overwriteAnyway: '用我的草稿覆盖',
         revealPage: '在文件夹中显示',
         editingHint: '正在编辑 Markdown 源文件',
       },
@@ -128,8 +131,8 @@ window.__ModuleLoader__.load({
         noPages: 'The memory bank is still empty.',
         viewGraph: 'Graph',
         viewList: 'Index',
-        graphHint: 'Drag background · drag a light to move it · scroll · click a star · brightness = weight · ring = recalled',
-        recalling: 'Recalling',
+        graphHint: 'Drag background · drag a light to move it · scroll · click a star · brightness = weight · ring = recently injected',
+        recalling: 'Injected',
         graphNoLinks: 'No links between pages yet — add a few “Related pages” links.',
         linksCount: '{count} links',
         clustersCount: '{count} auto clusters',
@@ -140,7 +143,7 @@ window.__ModuleLoader__.load({
         hotCount: '{count} hot',
         recent: 'Recently updated',
         hotPages: 'Always read',
-        recentCalls: 'Recently recalled',
+        recentCalls: 'Recently injected',
         backlinks: 'Referenced by',
         noBacklinks: 'No other page links here yet.',
         outline: 'Outline',
@@ -167,6 +170,9 @@ window.__ModuleLoader__.load({
         cancel: 'Cancel',
         saved: 'Saved',
         saveFailed: 'Save failed: {message}',
+        saveReloadFirst: 'The page has not finished loading — try saving again in a moment.',
+        conflictHint: 'This file changed elsewhere. Your draft is still here: copy it if needed, then cancel and reopen the page for the latest version — or confirm to overwrite with your draft.',
+        overwriteAnyway: 'Overwrite with my draft',
         revealPage: 'Show in folder',
         editingHint: 'Editing raw markdown',
       },
@@ -667,6 +673,9 @@ window.__ModuleLoader__.load({
       const nodeDragRef = React.useRef(null)
       const dragRef = React.useRef(null)
       const rafRef = React.useRef(0)
+      // 轨道很慢：相位每帧都推进，但把 React 状态更新压到每 3 帧一次（约 20fps），
+      // 肉眼看不出差别，却省掉三分之二的整图重渲染。
+      const frameCountRef = React.useRef(0)
       // 相位跨数据刷新保留：否则每次轮询刷新，星图都会"啪"地跳回原点重新转
       const phaseRef = React.useRef(0)
       // 拖动用弹簧追目标点（不是硬跟手），松手带一点惯性，才不显得死板
@@ -789,7 +798,8 @@ window.__ModuleLoader__.load({
           // 拖动时把整片星图钉住：手里的星不动，别人也不许转
           if (autoRef.current && !nodeDragRef.current) {
             phaseRef.current += 0.0011
-            setPositions(place())
+            frameCountRef.current = (frameCountRef.current + 1) % 3
+            if (frameCountRef.current === 0) setPositions(place())
           }
           // 弹簧追手 + 松手惯性
           let changed = false
@@ -1686,6 +1696,7 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = React.useState('')
       const [busy, setBusy] = React.useState(false)
       const [saveError, setSaveError] = React.useState('')
+      const [conflictMtime, setConflictMtime] = React.useState('')
       const [saved, setSaved] = React.useState(false)
       const [revealError, setRevealError] = React.useState('')
       const [compacting, setCompacting] = React.useState(false)
@@ -1763,6 +1774,7 @@ window.__ModuleLoader__.load({
         setPage({ status: 'loading' })
         setEditing(false)
         setSaveError('')
+        setConflictMtime('')
         fetch(`${PAGE_URL}?path=${encodeURIComponent(selected)}`, { headers: { accept: 'application/json' } })
           .then(async (response) => {
             const data = await response.json().catch(() => ({}))
@@ -1910,19 +1922,34 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const save = async () => {
+      const save = async (overrideMtime) => {
         if (!selected || busy) return
+        // An explicit string is the user-confirmed "overwrite anyway" mtime;
+        // a click event (object) falls through to the mtime loaded with the page.
+        const baseMtime = typeof overrideMtime === 'string' && overrideMtime
+          ? overrideMtime
+          : (page.status === 'ready' && page.data && typeof page.data.mtime === 'string' ? page.data.mtime : '')
+        if (!baseMtime) {
+          setSaveError(t('saveReloadFirst'))
+          return
+        }
         setBusy(true)
         setSaveError('')
         try {
           const response = await fetch(PAGE_URL, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ path: selected, content: draft }),
+            body: JSON.stringify({ path: selected, content: draft, baseMtime }),
           })
           const data = await response.json().catch(() => ({}))
-          if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`)
+          if (!response.ok) {
+            if (response.status === 409 || data.code === 'conflict') {
+              if (typeof data.mtime === 'string') setConflictMtime(data.mtime)
+            }
+            throw new Error(data.error || `HTTP ${response.status}`)
+          }
           setEditing(false)
+          setConflictMtime('')
           setSaved(true)
           setPageTick((value) => value + 1)
           setTreeTick((value) => value + 1)
@@ -2235,7 +2262,7 @@ window.__ModuleLoader__.load({
                     className: 'dmp-btn',
                     disabled: busy,
                     style: S.btn,
-                    onClick: () => { setEditing(false); setSaveError('') },
+                    onClick: () => { setEditing(false); setSaveError(''); setConflictMtime('') },
                   }, t('cancel')),
                 ]
                 : h('button', {
@@ -2279,7 +2306,15 @@ window.__ModuleLoader__.load({
                   boxSizing: 'border-box',
                 },
               }),
-              saveError ? h('div', { style: { marginTop: 10, ...S.errorText } }, t('saveFailed', { message: saveError })) : null
+              saveError ? h('div', { style: { marginTop: 10, ...S.errorText } }, t('saveFailed', { message: saveError })) : null,
+              conflictMtime ? h('div', { style: { marginTop: 8, fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' } }, t('conflictHint')) : null,
+              conflictMtime ? h('button', {
+                type: 'button',
+                className: 'dmp-btn',
+                disabled: busy,
+                style: { ...S.btn, marginTop: 8 },
+                onClick: () => save(conflictMtime),
+              }, t('overwriteAnyway')) : null
             )
             : h('article', {
               style: { marginTop: 18, fontSize: 13.5, lineHeight: 1.8, color: 'var(--dsw-alias-label-primary)' },

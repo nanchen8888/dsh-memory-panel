@@ -18,10 +18,10 @@
  * @module @local/dsh-memory-panel
  */
 
-import { appendFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir, platform } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { spawn } from 'node:child_process'
 
 export const name = 'memory-panel'
@@ -60,10 +60,92 @@ const BOOT_FILES = [
 ]
 /** Total character budget for the boot block. */
 const BOOT_TOTAL = 7200
+/** Condense boot files every turn: keep structure (headings, rules, tables), cut prose. */
+const BOOT_CONDENSE = true
+/** A prose line longer than this gets cut at its first sentence. */
+const CONDENSE_LINE = 110
 /** How many recent log headlines ride along with the boot block. */
 const RECENT_LOG_COUNT = 3
 /** A digest reminder appears once the store has been unwritten this long. */
 const DIGEST_AFTER_MS = 120 * 60 * 1000
+/** …or once this many turns have gone by without a store write (whichever first). */
+const DIGEST_AFTER_TURNS = 15
+/** Past this many unwritten turns the reminder turns into an order. */
+const DIGEST_HARD_TURNS = 30
+/**
+ * Digest counters are per session: several conversations can share one host
+ * process, and another session's boot render must never push this one over
+ * the reminder threshold. LRU-bounded so abandoned sessions cannot grow it.
+ * Each value: { turns, mark } where mark is log.md's mtime when counting began.
+ */
+const DIGEST_GLOBAL_KEY = '__global__'
+const DIGEST_SESSION_LIMIT = 200
+const digestStates = new Map()
+
+/**
+ * @param {unknown} context the AssembleContext passed to a prompt text provider
+ * @returns {string}
+ */
+function digestKeyOf(context) {
+  const session = context && typeof context === 'object' ? context.session : undefined
+  const id = session && typeof session === 'object' ? (session.id ?? session.header?.id) : undefined
+  return typeof id === 'string' && id.length > 0 ? id : DIGEST_GLOBAL_KEY
+}
+
+/**
+ * @param {string} key
+ * @returns {{ turns: number, mark: number }}
+ */
+function digestStateFor(key) {
+  let state = digestStates.get(key)
+  if (state) digestStates.delete(key)
+  else state = { turns: 0, mark: -1 }
+  digestStates.set(key, state)
+  if (digestStates.size > DIGEST_SESSION_LIMIT) {
+    const oldest = digestStates.keys().next().value
+    if (oldest !== undefined) digestStates.delete(oldest)
+  }
+  return state
+}
+
+/**
+ * Replace a file atomically: write a sibling temp file, then rename over the
+ * original. A crash or failed write leaves the original untouched. The temp
+ * name does not end in .md, so the page walkers never list it.
+ *
+ * @param {string} absolute
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+async function writeFileAtomic(absolute, text) {
+  const temp = join(dirname(absolute), `.${basename(absolute)}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
+  try {
+    await writeFile(temp, text, 'utf8')
+    await rename(temp, absolute)
+  } catch (error) {
+    await rm(temp, { force: true }).catch(() => {})
+    throw error
+  }
+}
+
+/**
+ * Keep the previous version of a page edited from the panel under a hidden
+ * backup folder (excluded from page listings). Best effort: a failing backup
+ * never blocks a save, and only the last version is kept per page.
+ *
+ * @param {string} dir memory root
+ * @param {string} rel normalized relative page path
+ * @param {string} absolute
+ */
+async function backupPage(dir, rel, absolute) {
+  try {
+    const target = join(dir, '.panel-backups', ...rel.split('/'))
+    await mkdir(dirname(target), { recursive: true })
+    await copyFile(absolute, target)
+  } catch {
+    // Backups are a courtesy, not part of the save contract.
+  }
+}
 /** last_access is stamped at most this often per process. */
 const TOUCH_INTERVAL_MS = 6 * 60 * 60 * 1000
 
@@ -728,10 +810,9 @@ function renderMemoryMap(dir) {
   const byPath = new Map(pages.map((page) => [String(page.path), page]))
   const lines = []
   for (const cluster of clusters) {
-    const titles = cluster.pages
-      .map((path) => byPath.get(path)?.title || path)
-      .slice(0, 9)
-      .join('、')
+    const shown = cluster.pages.slice(0, 9).map((path) => byPath.get(path)?.title || path)
+    const hidden = cluster.pages.length - shown.length
+    const titles = `${shown.join('、')}${hidden > 0 ? ` 等 ${cluster.pages.length} 个` : ''}`
     lines.push(`- **${cluster.label}**（${cluster.pages.length}）：${titles}`)
   }
   const hot = pages
@@ -817,6 +898,46 @@ function readCapped(path, maxChars) {
   }
   if (text.length <= maxChars) return text
   return `${text.slice(0, maxChars)}\n\n…（文件过长，已截断：${text.length} 字符，仅注入前 ${maxChars} 字符。需要完整内容时读取 ${path}）\n`
+}
+
+/**
+ * Structurally condense a markdown file for the every-turn boot block.
+ *
+ * The block is re-sent with every request, so prose that repeats verbatim is
+ * the most expensive thing in the prompt. This keeps the skeleton — headings,
+ * bullets, numbered rules, tables — and cuts any long line at its first
+ * sentence. Nothing is deleted from disk: the panel and the agent can always
+ * read the full page.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function condenseText(text) {
+  const lines = normalizeNewlines(String(text)).replace(/<!--[\s\S]*?-->/g, '').split('\n')
+  const out = []
+  let inFence = false
+  for (const raw of lines) {
+    const line = raw.replace(/[ \t]+$/, '')
+    if (line.trimStart().startsWith('```')) {
+      inFence = !inFence
+      continue
+    }
+    if (inFence) continue
+    if (line.trim().length === 0) {
+      if (out.length > 0 && out[out.length - 1] !== '') out.push('')
+      continue
+    }
+    if (line.length <= CONDENSE_LINE) {
+      out.push(line)
+      continue
+    }
+    // Long prose: keep the first sentence that fits the budget.
+    const window = line.slice(0, CONDENSE_LINE + 40)
+    const stops = ['。', '；', '：', '！', '？', '. ', '; '].map((mark) => window.indexOf(mark, 24)).filter((at) => at > 0)
+    const cut = stops.length > 0 ? Math.min(...stops) : CONDENSE_LINE - 1
+    out.push(`${line.slice(0, cut + 1).trim()}…`)
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 /**
@@ -924,7 +1045,7 @@ export async function compactLog(dir, retainDays = 45) {
     .join('\n\n')
   const prefix = preamble.join('\n').trimEnd()
   const next = `${prefix}\n\n${pointer}\n\n${keptText}\n`
-  await writeFile(logPath, next, 'utf8')
+  await writeFileAtomic(logPath, next)
   return {
     changed: true,
     archivedEntries: old.length,
@@ -997,6 +1118,10 @@ export function noteActivity(paths, kind) {
   const at = Date.now()
   for (const path of paths) {
     if (typeof path !== 'string' || path.length === 0) continue
+    // Prompt assembly can run several times in a row for one step; collapse
+    // those repeats so the 80-entry ring stays a readable recent history.
+    const last = activityLog[activityLog.length - 1]
+    if (last && last.path === path && last.kind === kind && at - last.at < 5000) continue
     activityLog.push({ path, at, kind })
   }
   if (activityLog.length > ACTIVITY_LIMIT) {
@@ -1031,7 +1156,6 @@ async function stampBootAccess(dir) {
       // Stamping is bookkeeping; never break prompt construction over it.
     }
   }
-  noteActivity(BOOT_FILES.map((file) => file.name), 'boot')
 }
 
 /**
@@ -1042,12 +1166,15 @@ async function stampBootAccess(dir) {
  * @param {string} dir
  * @returns {string}
  */
-function renderBootBlock(dir) {
+function renderBootBlock(dir, digestKey = DIGEST_GLOBAL_KEY) {
   const sections = []
+  const injected = []
   for (const file of BOOT_FILES) {
-    const text = readCapped(join(dir, file.name), file.cap)
-    if (text === undefined || text.trim().length === 0) continue
+    const raw = readCapped(join(dir, file.name), file.cap)
+    if (raw === undefined || raw.trim().length === 0) continue
+    const text = BOOT_CONDENSE ? condenseText(raw) : raw
     sections.push(`### ${file.name}\n\n${text}`)
+    injected.push(file.name)
   }
   if (sections.length === 0) return ''
 
@@ -1062,19 +1189,47 @@ function renderBootBlock(dir) {
     sections.push(`### 最近动态（log.md 末尾 ${logEntries.length} 条）\n\n${logEntries.map((entry) => `- ${entry}`).join('\n')}`)
   }
 
-  const stale = Date.now() - lastStoreWriteMs(dir)
-  const reminder = stale > DIGEST_AFTER_MS
-    ? `### 记忆待沉淀\n\n距上次写库约 ${Math.max(1, Math.round(stale / 60000))} 分钟。若本会话已有值得留存的内容，现在写回；若确实没有，在 log.md 记一条「无新增」并说明原因。`
-    : ''
+  const wroteMs = lastStoreWriteMs(dir)
+  const stale = Date.now() - wroteMs
+  const digestState = digestStateFor(digestKey)
+  if (wroteMs !== digestState.mark) {
+    digestState.mark = wroteMs
+    digestState.turns = 0
+  } else {
+    digestState.turns += 1
+  }
+
+  const byTurns = digestState.turns >= DIGEST_AFTER_TURNS
+  const byClock = wroteMs > 0 && stale > DIGEST_AFTER_MS
+  const hard = digestState.turns >= DIGEST_HARD_TURNS
+  let reminder = ''
+  if (byTurns || byClock) {
+    const why = byTurns
+      ? `本会话已连着 ${digestState.turns} 轮没写库`
+      : `距上次写库约 ${Math.max(1, Math.round(stale / 60000))} 分钟`
+    reminder = hard
+      ? `### 沉淀点（${why}）\n\n先放下手上的活，把刚才这段对话沉淀成记忆：事实 / 结论 / 踩坑 / 进度，各挑要留的写进对应页面，再补 index.md 一行、log.md 一条。写完再继续。确实没可留的，就在 log.md 记「无新增」并说明理由。`
+      : `### 记忆待沉淀（${why}）\n\n若刚才这几轮有值得留存的内容，现在就写回（页面 + index.md + log.md 一条）；确实没有就在 log.md 记「无新增」。`
+    // A hard nudge repeats only every DIGEST_AFTER_TURNS more, so it nags without nagging.
+    if (hard) digestState.turns = DIGEST_AFTER_TURNS
+  }
 
   const header = `长期记忆（dsh-memory-panel）。记忆库位于 ${dir}。这是你跨会话的持久人格与记忆：以它为准，先读完再回复用户。若与当前对话冲突，优先相信用户的最新表述，并把差异写回记忆。**每次会话收尾前必须执行 memory digest：把本会话关键沉淀写回（更新页面 + index.md + 追加 log.md）。** 面板在左侧栏「记忆」，可看星图与全文检索。`
 
   let result = `${header}\n\n${sections.join('\n\n---\n\n')}`
-  if (reminder) result += `\n\n---\n\n${reminder}`
-  if (result.length > BOOT_TOTAL) {
-    result = `${result.slice(0, BOOT_TOTAL)}\n\n…（boot 块超出预算，已截断）`
+  // The reminder is the one part that must never be truncated away: reserve
+  // its budget first, then fit the body into what is left.
+  const tail = reminder ? `\n\n---\n\n${reminder}` : ''
+  if (tail.length >= BOOT_TOTAL) return tail.slice(0, BOOT_TOTAL)
+  const budget = BOOT_TOTAL - tail.length
+  if (result.length > budget) {
+    const marker = '\n\n…（boot 块超出预算，正文已截断）'
+    result = budget > marker.length
+      ? `${result.slice(0, budget - marker.length)}${marker}`
+      : result.slice(0, Math.max(0, budget))
   }
-  return result
+  noteActivity(injected, 'boot')
+  return `${result}${tail}`
 }
 
 /**
@@ -1286,9 +1441,9 @@ export function apply(ctx, config) {
     const dispose = promptCtx.systemPrompt.context({
       name: 'memory-panel-boot',
       order: -200,
-      text: () => {
+      text: (assembleContext) => {
         try {
-          const block = renderBootBlock(memoryDir)
+          const block = renderBootBlock(memoryDir, digestKeyOf(assembleContext))
           if (block) void stampBootAccess(memoryDir).catch(() => {})
           return block
         } catch (error) {
@@ -1363,7 +1518,6 @@ export function apply(ctx, config) {
           if (!info.isFile()) throw new Error('不是文件')
           const content = await readFile(absolute, 'utf8')
           const { data } = parseFrontmatter(content)
-          noteActivity([rel], 'read')
           sendJson(res, 200, { path: rel, content, meta: data, mtime: info.mtime.toISOString() })
         } catch (error) {
           sendJson(res, 404, { error: messageOf(error) })
@@ -1380,7 +1534,24 @@ export function apply(ctx, config) {
           const absolute = safeResolve(memoryDir, rel)
           const info = await stat(absolute)
           if (!info.isFile()) throw new Error('不是文件')
-          await writeFile(absolute, body.content, 'utf8')
+          if (typeof body.baseMtime !== 'string' || body.baseMtime.length === 0) {
+            sendJson(res, 400, { error: '缺少 baseMtime：请刷新页面后再保存', code: 'missing-base-mtime' })
+            return
+          }
+          if (info.mtime.toISOString() !== body.baseMtime) {
+            // Someone (the agent, or another window) changed the file since it
+            // was opened. Never clobber it: the caller keeps its draft and may
+            // explicitly overwrite using the mtime returned here.
+            sendJson(res, 409, {
+              error: '文件在你打开后被别处修改了，你的草稿没有保存。可取消后重新打开页面取最新版，或确认后覆盖。',
+              code: 'conflict',
+              path: rel,
+              mtime: info.mtime.toISOString(),
+            })
+            return
+          }
+          await backupPage(memoryDir, rel, absolute)
+          await writeFileAtomic(absolute, body.content)
           const after = await stat(absolute)
           sendJson(res, 200, { ok: true, path: rel, mtime: after.mtime.toISOString() })
         } catch (error) {

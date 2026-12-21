@@ -86,7 +86,8 @@ assert.equal(page.json.meta.title, 'X page')
 
 const activity = await call('/api/dsh-memory-panel/activity')
 assert.equal(activity.status, 200)
-assert.ok(activity.json.events.some((event) => event.path === 'identity/x.md' && event.kind === 'read'), 'page read is recorded')
+assert.ok(activity.json.events.some((event) => event.path === 'SOUL.md' && event.kind === 'boot'), 'boot injection is recorded')
+assert.ok(!activity.json.events.some((event) => event.kind === 'read'), 'panel browsing is not recorded as a model read')
 
 const outside = await call('/api/dsh-memory-panel/page', { url: '/api/dsh-memory-panel/page?path=..%2Fpackage.json' })
 assert.equal(outside.status, 404)
@@ -98,12 +99,36 @@ assert.ok(found.json.results.some((hit) => hit.path === 'identity/x.md'))
 assert.match(found.json.results[0].snippet, /Hello/)
 assert.equal((await call('/api/dsh-memory-panel/search', { url: '/api/dsh-memory-panel/search?q=' })).json.total, 0)
 
+// Opening the page must not let a save without a base mtime through.
+const blank = await call('/api/dsh-memory-panel/page', {
+  method: 'POST',
+  body: { path: 'identity/x.md', content: 'nope' },
+})
+assert.equal(blank.status, 400)
+assert.equal(blank.json.code, 'missing-base-mtime')
+
+// Another writer changed the file: the stale base mtime is rejected.
+const stale = await call('/api/dsh-memory-panel/page', {
+  method: 'POST',
+  body: { path: 'identity/x.md', content: 'stale write', baseMtime: '2000-01-01T00:00:00.000Z' },
+})
+assert.equal(stale.status, 409)
+assert.equal(stale.json.code, 'conflict')
+assert.equal(typeof stale.json.mtime, 'string')
+assert.match(await readFile(join(root, 'identity', 'x.md'), 'utf8'), /Hello \*\*world\*\*/)
+assert.ok((await call('/api/dsh-memory-panel/tree')).json.pages.every((p) => !p.path.startsWith('.')), 'hidden files are not listed as pages')
+
 const saved = await call('/api/dsh-memory-panel/page', {
   method: 'POST',
-  body: { path: 'identity/x.md', content: '---\ntitle: X page\n---\nupdated\n' },
+  body: { path: 'identity/x.md', content: '---\ntitle: X page\n---\nupdated\n', baseMtime: page.json.mtime },
 })
 assert.equal(saved.status, 200)
 assert.equal(await readFile(join(root, 'identity', 'x.md'), 'utf8'), '---\ntitle: X page\n---\nupdated\n')
+assert.match(await readFile(join(root, '.panel-backups', 'identity', 'x.md'), 'utf8'), /Hello \*\*world\*\*/, 'previous version kept')
+assert.equal((await call('/api/dsh-memory-panel/page', {
+  method: 'POST',
+  body: { path: 'identity/x.md', content: 'twice', baseMtime: page.json.mtime },
+})).status, 409, 'mtime changes after a save')
 
 const blocked = await call('/api/dsh-memory-panel/page', {
   method: 'POST',
